@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>编号验证 · 弹珠打砖块</title>
+<style>
+  :root{
+    --bg:#f4f7fc;
+    --card:#ffffff;
+    --line:#e4eaf4;
+    --txt:#16202f;
+    --dim:#71809a;
+    --mint:#0bbfa5;
+    --violet:#6f5cff;
+    --pink:#ef5a8c;
+    --amber:#d98a12;
+    --soft:#f5f8fd;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(820px 460px at 8% -10%, rgba(111,92,255,.13), transparent 62%),
+      radial-gradient(660px 400px at 96% 0%, rgba(11,191,165,.12), transparent 64%),
+      var(--bg);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    min-height:100vh;
+    padding:20px 14px calc(30px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:520px;margin:0 auto;}
+
+  .head{padding:2px 4px 18px;}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:11px;letter-spacing:.08em;
+    padding:5px 10px;border-radius:999px;
+    color:#0a7f6e;
+    background:#e8faf6;
+    border:1px solid #c8f0e8;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px rgba(11,191,165,.8);}
+  h1{font-size:23px;line-height:1.3;margin:14px 0 6px;letter-spacing:-.01em;color:#101a29;}
+  h1 span{
+    background:linear-gradient(96deg,#0bbfa5,#6f5cff 58%,#ef5a8c);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{font-size:13px;color:var(--dim);line-height:1.65;margin:0;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:18px 16px;
+    margin-top:14px;
+    box-shadow:0 10px 30px -22px rgba(19,38,74,.5), 0 2px 6px -3px rgba(19,38,74,.06);
+  }
+  .card h2{
+    font-size:15px;margin:0 0 4px;font-weight:600;
+    display:flex;align-items:center;gap:8px;
+    color:#14202f;
+  }
+  .idx{
+    width:22px;height:22px;flex:0 0 22px;border-radius:7px;
+    display:grid;place-items:center;font-size:12px;font-weight:700;
+    color:#ffffff;background:linear-gradient(150deg,#0bbfa5,#0aa895);
+  }
+  .card h2 + .hint{margin-top:6px;}
+  .hint{font-size:12px;color:var(--dim);line-height:1.6;margin:0 0 14px;}
+
+  .tag{
+    margin-left:auto;font-size:10px;font-weight:500;letter-spacing:.06em;
+    padding:3px 8px;border-radius:999px;
+    color:#7c8899;background:#f0f4fa;
+    border:1px solid #e4eaf4;
+  }
+  .tag.on{color:#ffffff;background:linear-gradient(120deg,#0bbfa5,#12cbb1);border-color:transparent;}
+
+  label{display:block;font-size:12px;color:var(--dim);margin:0 0 7px;letter-spacing:.02em;}
+  input{
+    width:100%;height:48px;
+    background:var(--soft);
+    border:1px solid #e2e9f5;
+    border-radius:13px;
+    color:var(--txt);
+    font-size:16px;letter-spacing:.14em;
+    padding:0 14px;outline:none;
+    transition:border-color .18s,background .18s,box-shadow .18s;
+    font-family:inherit;
+  }
+  input::placeholder{color:#a9b4c6;letter-spacing:0;font-size:13px;}
+  input:focus{
+    border-color:#8fe6d8;background:#ffffff;
+    box-shadow:0 0 0 3px rgba(11,191,165,.12);
+  }
+  .field + .field{margin-top:14px;}
+
+  button{
+    width:100%;height:46px;margin-top:14px;
+    border:none;border-radius:13px;
+    font-size:14px;font-weight:600;font-family:inherit;
+    color:#ffffff;
+    background:linear-gradient(120deg,#0bbfa5,#12cbb1);
+    letter-spacing:.02em;
+    cursor:pointer;
+    box-shadow:0 10px 22px -14px rgba(11,191,165,.95);
+    transition:transform .12s,filter .18s,opacity .2s;
+  }
+  button:active{transform:scale(.985);filter:brightness(.96);}
+  button.ghost{
+    background:#f4f7fc;
+    color:#2b3a52;
+    border:1px solid #e2e9f5;
+    margin-top:10px;
+    height:42px;
+    font-weight:500;
+    box-shadow:none;
+  }
+
+  .notif{
+    position:fixed;left:0;right:0;
+    top:calc(10px + env(safe-area-inset-top));
+    z-index:99;
+    padding:0 10px;
+    opacity:0;
+    transform:translateY(-165%);
+    transition:transform .48s cubic-bezier(.18,.9,.24,1.04), opacity .3s;
+    pointer-events:none;
+  }
+  .notif.show{opacity:1;transform:translateY(0);}
+
+  .msg{
+    position:relative;
+    max-width:520px;margin:0 auto;
+    display:flex;gap:11px;
+    padding:13px 13px 16px;
+    border-radius:18px;
+    background:rgba(255,255,255,.98);
+    border:1px solid #e6ecf6;
+    box-shadow:0 20px 50px -22px rgba(19,38,74,.55), 0 2px 8px -4px rgba(19,38,74,.08);
+    backdrop-filter:blur(16px);
+    overflow:hidden;
+  }
+
+  .avatar{
+    flex:0 0 42px;width:42px;height:42px;border-radius:13px;
+    display:grid;place-items:center;
+    position:relative;
+    font-size:21px;font-weight:800;line-height:1;
+    color:#fff;
+    background:conic-gradient(from 210deg,#6f5cff,#0bbfa5,#ef5a8c,#f0b64d,#6f5cff);
+    box-shadow:0 0 0 1px rgba(255,255,255,.35) inset, 0 8px 18px -10px rgba(111,92,255,.9);
+    overflow:hidden;
+  }
+  .avatar::before{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(150deg,rgba(16,25,42,.55),rgba(16,25,42,.25));
+  }
+  .avatar span{position:relative;z-index:1;text-shadow:0 1px 6px rgba(0,0,0,.35);}
+  .avatar .ai{
+    position:absolute;right:-2px;bottom:-2px;z-index:2;font-style:normal;
+    font-size:7px;font-weight:700;letter-spacing:.04em;
+    padding:1px 3px;border-radius:4px;
+    color:#ffffff;background:#0bbfa5;
+    box-shadow:0 0 6px rgba(11,191,165,.6);
+  }
+
+  .msg-main{flex:1;min-width:0;}
+  .msg-top{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+  .sender{font-size:13px;font-weight:600;letter-spacing:.01em;color:#16202f;}
+  .top-badge{
+    font-size:9px;letter-spacing:.08em;
+    padding:1px 5px;border-radius:4px;
+    color:#ffffff;background:#0bbfa5;
+  }
+  .time{margin-left:auto;font-size:10px;color:#9aa5b6;letter-spacing:.02em;}
+  .msg-body{
+    font-size:13px;line-height:1.62;color:#3a4557;
+    word-break:break-word;
+  }
+  .msg-body b{
+    color:#0aa491;
+    font-size:17px;font-weight:800;
+    letter-spacing:.16em;
+    font-variant-numeric:tabular-nums;
+    padding:0 2px;
+  }
+  .msg-foot{
+    margin-top:7px;font-size:10px;color:#9aa5b6;letter-spacing:.02em;
+    display:flex;align-items:center;gap:5px;
+  }
+  .msg-foot::before{
+    content:"";width:5px;height:5px;border-radius:50%;
+    background:#c3ccda;flex:0 0 5px;
+  }
+
+  .notif-bar{
+    position:absolute;left:0;bottom:0;height:2px;width:100%;
+    background:linear-gradient(90deg,#0bbfa5,#6f5cff);
+    transform-origin:left;
+    animation:shrink 2.8s linear forwards;
+  }
+  @keyframes shrink{from{transform:scaleX(1);}to{transform:scaleX(0);}}
+
+  .msg.expired{filter:grayscale(.65);opacity:.6;}
+  .stamp{
+    position:absolute;right:10px;bottom:9px;
+    font-size:10px;font-weight:700;letter-spacing:.14em;
+    padding:2px 7px;border-radius:5px;
+    color:#d63d6f;background:#fdeaef;
+    border:1px solid #f8cadd;
+    transform:rotate(-6deg);
+  }
+
+  .result{
+    margin-top:14px;font-size:13px;line-height:1.55;
+    padding:11px 13px;border-radius:12px;
+    display:none;
+  }
+  .result.show{display:block;animation:pop .25s ease;}
+  .result.ok{color:#ffffff;background:#0bbfa5;}
+  .result.bad{color:#c02e5c;background:#fdeef3;border:1px solid #f7cede;}
+  .result.warn{color:#9a6a08;background:#fdf6e6;border:1px solid #f6e3b6;}
+  @keyframes pop{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+
+  .hud{display:flex;gap:8px;margin:14px 0 12px;}
+  .cell{
+    flex:1;text-align:center;
+    background:var(--soft);
+    border:1px solid #e6ecf6;
+    border-radius:12px;
+    padding:9px 4px;
+  }
+  .cell b{display:block;font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+  .cell i{display:block;font-size:10px;font-style:normal;color:var(--dim);margin-top:3px;letter-spacing:.1em;}
+  #scoreVal{color:#0aa491;}
+  #bestVal{color:#c9820a;}
+  #livesVal{color:var(--pink);letter-spacing:2px;}
+
+  .game-body{position:relative;}
+  .game-body.is-locked .hud,
+  .game-body.is-locked #restartBtn,
+  .game-body.is-locked .keys{
+    opacity:.45;
+    filter:grayscale(.7);
+    pointer-events:none;
+    transition:opacity .35s,filter .35s;
+  }
+  .gate{
+    position:absolute;inset:0;z-index:5;
+    display:grid;place-items:center;
+    text-align:center;padding:24px;
+    border-radius:16px;
+    background:rgba(250,252,255,.7);
+    backdrop-filter:blur(6px);
+    transition:opacity .3s;
+  }
+  .gate.hide{opacity:0;pointer-events:none;}
+  .gate .ico{font-size:26px;opacity:.8;margin-bottom:10px;}
+  .gate .g1{font-size:13px;font-weight:600;margin-bottom:6px;color:#22303f;}
+  .gate .g2{font-size:11.5px;color:#7d8a9c;line-height:1.6;}
+
+  .stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid #e6ecf6;}
+  canvas{display:block;width:100%;height:auto;touch-action:none;background:#f2f7ff;}
+  .start-overlay{
+    position:absolute;inset:0;z-index:3;
+    display:grid;place-items:center;
+    background:rgba(255,255,255,.72);
+    backdrop-filter:blur(2px);
+    transition:opacity .25s;
+  }
+  .start-overlay.hide{opacity:0;pointer-events:none;}
+  .start-inner{display:flex;flex-direction:column;align-items:center;gap:12px;}
+
+  .start-overlay .start-btn{
+    width:152px;height:152px;
+    margin:0;padding:0;
+    border:none;border-radius:50%;
+    background:linear-gradient(160deg,#ffe066,#ffc21a 55%,#ffb300);
+    color:#3d2a00;
+    font-size:17px;font-weight:800;letter-spacing:.08em;
+    display:grid;place-items:center;line-height:1.4;
+    box-shadow:
+      0 20px 44px -16px rgba(255,170,0,.95),
+      0 0 0 9px rgba(255,206,64,.24),
+      inset 0 -5px 0 rgba(166,102,0,.14),
+      inset 0 3px 8px rgba(255,255,255,.55);
+    animation:pulseBtn 1.9s ease-in-out infinite;
+    cursor:pointer;
+  }
+  .start-overlay .start-btn:active{
+    transform:scale(.955);
+    filter:brightness(.97);
+    animation:none;
+  }
+  @keyframes pulseBtn{
+    0%,100%{box-shadow:0 20px 44px -16px rgba(255,170,0,.95),0 0 0 9px rgba(255,206,64,.24),inset 0 -5px 0 rgba(166,102,0,.14),inset 0 3px 8px rgba(255,255,255,.55);}
+    50%{box-shadow:0 22px 52px -14px rgba(255,170,0,1),0 0 0 16px rgba(255,206,64,.14),inset 0 -5px 0 rgba(166,102,0,.14),inset 0 3px 8px rgba(255,255,255,.55);}
+  }
+  .start-cap{
+    font-size:11px;color:#7d8a9c;letter-spacing:.04em;
+  }
+  .keys{font-size:11px;color:var(--dim);text-align:center;margin-top:11px;line-height:1.7;}
+  kbd{
+    font-family:inherit;font-size:10px;
+    padding:2px 6px;border-radius:5px;
+    background:#f1f5fb;
+    border:1px solid #e0e7f2;
+    color:#4a5a72;
+  }
+
+  .modal{
+    position:fixed;inset:0;z-index:200;
+    display:none;place-items:center;
+    padding:18px;
+    background:rgba(12,20,34,.5);
+    backdrop-filter:blur(7px);
+  }
+  .modal.show{display:grid;animation:fadeIn .24s ease;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+  .modal-card{
+    width:100%;max-width:420px;
+    background:#fff;border-radius:22px;
+    padding:26px 20px 20px;text-align:center;
+    box-shadow:0 34px 80px -34px rgba(10,20,40,.65);
+    animation:cardIn .34s cubic-bezier(.2,.9,.25,1.05);
+  }
+  @keyframes cardIn{
+    from{opacity:0;transform:translateY(16px) scale(.96);}
+    to{opacity:1;transform:none;}
+  }
+  .hicon{
+    width:64px;height:64px;margin:0 auto 15px;border-radius:20px;
+    display:grid;place-items:center;font-size:26px;
+    color:#5b3d00;
+    background:linear-gradient(160deg,#ffe066,#ffc21a);
+    box-shadow:0 16px 34px -16px rgba(255,170,0,.95);
+    animation:floaty 2.6s ease-in-out infinite;
+  }
+  @keyframes floaty{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+  .h-title{font-size:18px;font-weight:700;margin-bottom:8px;letter-spacing:.01em;}
+  .h-text{font-size:13px;color:#6b7789;line-height:1.7;margin:0 0 16px;}
+  .h-reveal{
+    font-size:14.5px;font-weight:700;color:#0b8b78;
+    background:#e9faf6;border:1px dashed #b3e9dd;
+    border-radius:12px;padding:13px 12px;margin-bottom:18px;
+    line-height:1.6;
+  }
+
+  #rootPage{
+    background:#05070d;backdrop-filter:none;
+    padding:20px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  .root-wrap{width:100%;max-width:480px;margin:0 auto;}
+  .root-head{
+    display:flex;align-items:center;gap:8px;
+    font-size:11px;color:#66748a;letter-spacing:.14em;
+    margin-bottom:10px;
+  }
+  .root-head b{color:#ff6b8a;font-weight:700;letter-spacing:.08em;}
+  .term{
+    border-radius:14px;overflow:hidden;
+    border:1px solid #1d2635;background:#0a0e17;
+    box-shadow:0 30px 60px -30px #000;
+  }
+  .term-bar{
+    display:flex;align-items:center;gap:6px;
+    padding:9px 12px;background:#11161f;
+    border-bottom:1px solid #1b2331;
+    font-size:11px;color:#7d8ca3;letter-spacing:.04em;
+  }
+  .term-bar i{width:9px;height:9px;border-radius:50%;background:#39424f;display:inline-block;}
+  #termLog{
+    margin:0;padding:14px;
+    height:min(56vh,400px);overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;line-height:1.9;color:#9fb0c8;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .ln-ok{color:#43e6c5;}
+  .ln-err{color:#ff6b8a;}
+  .ln-warn{color:#ffce6b;}
+  .ln-dim{color:#5f6c80;}
+  .root-actions{display:flex;gap:10px;margin-top:14px;}
+  .root-actions button{margin:0;flex:1;}
+  #startRoot{
+    background:linear-gradient(160deg,#ffe066,#ffc21a);
+    color:#3d2a00;font-weight:800;
+    box-shadow:0 16px 34px -18px rgba(255,170,0,.95);
+  }
+  #backGame{
+    background:transparent;color:#8a97ab;border:1px solid #222c3c;
+    box-shadow:none;font-weight:500;
+  }
+  .win-tip{
+    position:absolute;inset:0;z-index:4;
+    display:grid;place-items:center;
+    pointer-events:none;
+    font-size:44px;font-weight:900;letter-spacing:.24em;
+    color:#ffb300;
+    text-shadow:0 6px 30px rgba(255,180,0,.55);
+    animation:winPop .55s cubic-bezier(.2,.9,.25,1.05);
+  }
+  @keyframes winPop{
+    from{opacity:0;transform:scale(.7);}
+    to{opacity:1;transform:scale(1);}
+  }
+  #warnPage{background:rgba(4,6,10,.92);backdrop-filter:blur(2px);}
+  .warn-box{
+    width:100%;max-width:400px;text-align:center;
+    padding:30px 22px;border-radius:20px;
+    background:linear-gradient(180deg,#1a0c10,#120a0d);
+    border:1px solid rgba(255,80,110,.35);
+    box-shadow:0 0 0 1px rgba(255,80,110,.12), 0 30px 70px -30px rgba(255,60,90,.5);
+  }
+  .warn-t{
+    font-size:19px;font-weight:800;letter-spacing:.04em;
+    color:#ff5c7d;margin-bottom:10px;
+    animation:warnBlink 1s steps(2,end) infinite;
+  }
+  @keyframes warnBlink{50%{opacity:.45;}}
+  .warn-d{font-size:12.5px;color:#9a8790;line-height:1.75;margin-bottom:20px;}
+  .warn-n{
+    font-size:52px;font-weight:900;line-height:1;
+    color:#ff3f66;letter-spacing:.04em;
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 0 26px rgba(255,60,90,.6);
+  }
+  .warn-u{font-size:10.5px;color:#6d5a61;letter-spacing:.2em;margin-top:10px;}
+
+  #blackOut{
+    position:fixed;inset:0;z-index:9999;
+    background:#000;
+    opacity:0;pointer-events:none;
+    transition:opacity .8s ease;
+  }
+  #blackOut.on{opacity:1;pointer-events:all;}
+
+  .foot{text-align:center;font-size:11px;color:#9aa5b6;margin-top:20px;line-height:1.7;}
+</style>
+</head>
+<body>
+<div class="notif" id="notif" aria-live="polite"></div>
+<div class="wrap">
+
+  <header class="head">
+    <div class="badge"><span class="dot"></span>本地运行 · 无后端</div>
+    <h1>编号验证 <span>+</span> 弹珠打砖块</h1>
+    <p class="sub">验证码由浏览器现场生成，以模拟短信的样子显示；校验也在本地完成，不会真的发出去。游戏分数存在这台设备的浏览器里。</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="idx">1</span>编号验证</h2>
+    <p class="hint">编号随便乱填就行，想到什么填什么，不用填真实号码。</p>
+
+    <div class="field">
+      <label for="demoId">编号</label>
+      <input id="demoId" type="text" inputmode="numeric" maxlength="12" placeholder="随便乱填即可">
+    </div>
+
+    <button id="genBtn">发送验证码</button>
+
+    <p class="hint" style="margin:12px 0 0;">短信会从屏幕顶部弹下来，停两三秒再收回去。</p>
+
+    <div class="field" style="margin-top:16px;">
+      <label for="codeInput">验证码</label>
+      <input id="codeInput" type="text" inputmode="numeric" maxlength="4" placeholder="填短信里的 4 位数字">
+    </div>
+
+    <button id="verifyBtn" class="ghost">提交验证</button>
+    <div class="result" id="result"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="idx">2</span>弹珠打砖块
+      <span class="tag" id="lockTag">未解锁</span>
+    </h2>
+    <p class="hint">必须先把上面的验证码填对才能玩。验证码填错就重新发送一个。</p>
+
+    <div class="game-body is-locked" id="bodyLock">
+      <div class="hud">
+        <div class="cell"><b id="scoreVal">0</b><i>分数</i></div>
+        <div class="cell"><b id="bestVal">0</b><i>最高分</i></div>
+        <div class="cell"><b id="livesVal">♥♥♥</b><i>生命</i></div>
+      </div>
+
+      <div class="stage">
+        <canvas id="game" width="440" height="560"></canvas>
+        <div class="start-overlay" id="startOverlay">
+          <div class="start-inner">
+            <button class="start-btn" id="startBtn">开始游戏</button>
+            <div class="start-cap" id="startCap">点一下立即开球</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="restartBtn" class="ghost">重新开始</button>
+      <p class="keys">移动：拖动画面 / <kbd>←</kbd><kbd>→</kbd> · 发球：<kbd>空格</kbd> 或点击</p>
+
+      <div class="gate" id="gate">
+        <div>
+          <div class="ico">🔒</div>
+          <div class="g1">游戏已锁定</div>
+          <div class="g2">在上方完成编号验证<br>验证通过后自动解锁</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">单文件 HTML · 纯前端演示<br>刷新页面后分数仍在，数据只存在这台设备的浏览器里</p>
+</div>
+
+<div class="modal" id="hiddenModal">
+  <div class="modal-card">
+    <div class="hicon">✦</div>
+    <div class="h-title">隐藏物品已解锁</div>
+    <p class="h-text">你把最后一块砖打碎了，砖块后面露出了一段不属于这个游戏的入口。</p>
+    <div class="h-reveal">其实，这是一个 ROOT 站点</div>
+    <p class="h-text" style="margin-bottom:18px;">要不要从这里继续走下去？</p>
+    <button id="rootGo">继续 ROOT</button>
+    <button id="rootGiveUp" class="ghost">放弃 ROOT</button>
+  </div>
+</div>
+
+<div class="modal" id="rootPage">
+  <div class="root-wrap">
+    <div class="root-head"><b>●</b> ROOT CONSOLE · 未授权</div>
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span style="margin-left:6px;">root@localhost: ~</span></div>
+      <pre id="termLog"></pre>
+    </div>
+    <div class="root-actions">
+      <button id="startRoot">开始 ROOT</button>
+      <button id="backGame">返回</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="warnPage">
+  <div class="warn-box">
+    <div class="warn-t">你的设备即将变砖</div>
+    <div class="warn-d">系统分区校验未通过<br>设备将无法正常启动</div>
+    <div class="warn-n" id="warnNum">3</div>
+    <div class="warn-u">DO NOT TURN OFF</div>
+  </div>
+</div>
+
+<div id="blackOut"></div>
+
+<script>
+(function(){
+  const idEl    = document.getElementById('demoId');
+  const genBtn  = document.getElementById('genBtn');
+  const inputEl = document.getElementById('codeInput');
+  const verify  = document.getElementById('verifyBtn');
+  const resEl   = document.getElementById('result');
+  const gate    = document.getElementById('gate');
+  const bodyBox = document.getElementById('bodyLock');
+  const lockTag = document.getElementById('lockTag');
+  const notif   = document.getElementById('notif');
+
+  const SENDER = '假的科技公司';
+  const STAY   = 2800;
+
+  const TEMPLATES = [
+    c => '【假科技】您的验证码为 <b>' + c + '</b>，5 分钟内有效，请勿泄露给他人。',
+    c => '【假的科技】验证码 <b>' + c + '</b>，10 分钟内有效。若非本人操作，请忽略此消息。',
+    c => '【假科技】您正在进行身份验证，动态码 <b>' + c + '</b>，请勿转发给任何人。',
+    c => '【假的科技】本次验证码：<b>' + c + '</b>。有效期内仅可使用一次。',
+    c => '【假科技】您的登录验证码是 <b>' + c + '</b>，3 分钟内有效。',
+    c => '【假的科技】安全提醒：本次操作验证码 <b>' + c + '</b>，任何人索要都是诈骗。',
+    c => '【假科技】验证码 <b>' + c + '</b>，用于本次身份校验，请勿告知他人。',
+    c => '【假的科技】您有一条新的验证请求，验证码 <b>' + c + '</b>。',
+    c => '【假科技】校验码 <b>' + c + '</b>。如非本人操作，请立即修改密码。',
+    c => '【假的科技】4 位动态口令：<b>' + c + '</b>，24 小时内有效。'
+  ];
+
+  let bag = [];
+  let current = '';
+  let lastCode = '';
+  let busy = false;
+  let unlocked = false;
+  let hideTimer = null;
+
+  function say(msg, type){
+    resEl.className = 'result show ' + type;
+    resEl.textContent = msg;
+  }
+  function hideMsg(){ resEl.className = 'result'; }
+
+  function nextTemplate(){
+    if (!bag.length){
+      bag = TEMPLATES.map((_, i) => i);
+      for (let i = bag.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+    }
+    return TEMPLATES[bag.pop()];
+  }
+
+  function random4(){
+    const buf = new Uint32Array(1);
+    const hasCrypto = window.crypto && window.crypto.getRandomValues;
+    let s = '';
+    do {
+      s = '';
+      for (let i = 0; i < 4; i++){
+        let n;
+        if (hasCrypto){ window.crypto.getRandomValues(buf); n = buf[0] % 10; }
+        else { n = Math.floor(Math.random() * 10); }
+        s += String(n);
+      }
+    } while (s === lastCode);
+    lastCode = s;
+    return s;
+  }
+
+  function render(text, withBar){
+    notif.innerHTML =
+      '<div class="msg" id="msgCard">' +
+        '<div class="avatar"><span>假</span><em class="ai">AI</em></div>' +
+        '<div class="msg-main">' +
+          '<div class="msg-top">' +
+            '<span class="sender">' + SENDER + '</span>' +
+            '<span class="top-badge">短信</span>' +
+            '<span class="time">刚刚</span>' +
+          '</div>' +
+          '<div class="msg-body">' + text + '</div>' +
+          '<div class="msg-foot">模拟短信 · 未真实发送</div>' +
+        '</div>' +
+        (withBar ? '<div class="notif-bar" style="animation-duration:' + (STAY / 1000) + 's"></div>' : '') +
+      '</div>';
+  }
+
+  function pop(){
+    notif.classList.remove('show');
+    void notif.offsetHeight;
+    requestAnimationFrame(function(){ notif.classList.add('show'); });
+  }
+
+  function retract(){
+    notif.classList.remove('show');
+  }
+
+  function expireMsg(){
+    const card = document.getElementById('msgCard');
+    if (!card) return;
+    card.classList.add('expired');
+    const bar = card.querySelector('.notif-bar');
+    if (bar) bar.style.animation = 'none';
+    if (!card.querySelector('.stamp')){
+      const st = document.createElement('div');
+      st.className = 'stamp';
+      st.textContent = '已失效';
+      card.appendChild(st);
+    }
+  }
+
+  function lockGame(){
+    unlocked = false;
+    bodyBox.classList.add('is-locked');
+    gate.classList.remove('hide');
+    lockTag.textContent = '未解锁';
+    lockTag.classList.remove('on');
+    if (window.Breakout) window.Breakout.lock();
+  }
+
+  function unlockGame(){
+    if (unlocked) return;
+    unlocked = true;
+    bodyBox.classList.remove('is-locked');
+    gate.classList.add('hide');
+    lockTag.textContent = '已解锁';
+    lockTag.classList.add('on');
+    if (window.Breakout) window.Breakout.unlock();
+  }
+
+  genBtn.addEventListener('click', function(){
+    const id = idEl.value.trim();
+    if (!id){ say('先随便填个编号，数字就行。', 'warn'); idEl.focus(); return; }
+    if (!/^\d+$/.test(id)){ say('编号只接受数字。', 'warn'); idEl.focus(); return; }
+    if (busy) return;
+
+    if (current) expireMsg();
+    current = '';
+    busy = true;
+    genBtn.disabled = true;
+    clearTimeout(hideTimer);
+    lockGame();
+    hideMsg();
+
+    render('正在发送…', false);
+    pop();
+
+    setTimeout(function(){
+      const code = random4();
+      current = code;
+      render(nextTemplate()(code), true);
+      pop();
+
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(retract, STAY);
+
+      genBtn.textContent = '重新发送验证码';
+      genBtn.disabled = false;
+      busy = false;
+      inputEl.value = '';
+    }, 560);
+  });
+
+  verify.addEventListener('click', function(){
+    if (!current){
+      say('还没有可用的验证码，先点「发送验证码」。', 'warn');
+      lockGame();
+      return;
+    }
+    const v = inputEl.value.trim();
+    if (!/^\d{4}$/.test(v)){ say('请填满 4 位数字。', 'warn'); return; }
+
+    if (v === current){
+      say('验证通过，游戏已解锁。', 'ok');
+      unlockGame();
+    } else {
+      expireMsg();
+      current = '';
+      inputEl.value = '';
+      genBtn.textContent = '重新发送验证码';
+      lockGame();
+      say('验证码不正确，这条短信已作废，请重新发送验证码后再试。', 'bad');
+    }
+  });
+
+  idEl.addEventListener('input', function(){
+    this.value = this.value.replace(/\D/g, '').slice(0, 12);
+    if (unlocked) lockGame();
+  });
+  inputEl.addEventListener('input', function(){
+    this.value = this.value.replace(/\D/g, '').slice(0, 4);
+  });
+})();
+
+window.Breakout = (function(){
+  const canvas = document.getElementById('game');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const scoreEl = document.getElementById('scoreVal');
+  const bestEl  = document.getElementById('bestVal');
+  const livesEl = document.getElementById('livesVal');
+  const overlay  = document.getElementById('startOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const startCap = document.getElementById('startCap');
+
+  const BEST_KEY = 'demoBreakoutBest';
+
+  const COLS = 6, ROWS = 5;
+  const BRICK_H = 22, GAP = 7;
+  const SIDE = 16, TOP = 54;
+  const BRICK_W = (W - SIDE * 2 - GAP * (COLS - 1)) / COLS;
+  const ROW_COLORS = ['#43e6c5', '#5ad1e8', '#8b7bff', '#b477ff', '#ff7ba8'];
+
+  const paddle = { w: 84, h: 12, x: (W - 84) / 2, y: H - 40 };
+  const ball   = { x: W / 2, y: H - 60, r: 6.5, vx: 0, vy: 0 };
+  const keys   = { left: false, right: false };
+
+  let bricks = [];
+  let score = 0;
+  let best  = Number(localStorage.getItem(BEST_KEY) || 0) || 0;
+  let lives = 3;
+  let level = 1;
+  let baseSpeed = 300;
+  let state = 'locked';
+
+  function syncHud(){
+    scoreEl.textContent = score;
+    bestEl.textContent  = best;
+    livesEl.textContent = lives > 0 ? '♥'.repeat(lives) : '—';
+  }
+
+  function buildBricks(){
+    bricks = [];
+    for (let r = 0; r < ROWS; r++){
+      for (let c = 0; c < COLS; c++){
+        bricks.push({
+          x: SIDE + c * (BRICK_W + GAP),
+          y: TOP + r * (BRICK_H + GAP),
+          w: BRICK_W, h: BRICK_H,
+          color: ROW_COLORS[r % ROW_COLORS.length],
+          alive: true
+        });
+      }
+    }
+  }
+
+  function resetBall(){
+    ball.vx = 0; ball.vy = 0;
+    ball.x = paddle.x + paddle.w / 2;
+    ball.y = paddle.y - ball.r - 1;
+  }
+
+  function showStart(label, cap){
+    startBtn.textContent = label;
+    startCap.textContent = cap;
+    overlay.classList.remove('hide');
+  }
+  function hideStart(){ overlay.classList.add('hide'); }
+
+  function startLevel(next){
+    if (next){ level++; baseSpeed = Math.min(baseSpeed * 1.12, 620); }
+    buildBricks();
+    paddle.w = Math.max(58, 84 - (level - 1) * 5);
+    paddle.x = (W - paddle.w) / 2;
+    resetBall();
+    state = 'ready';
+    showStart('开始游戏', '第 ' + level + ' 关 · 点一下立即开球');
+  }
+
+  function newGame(){
+    score = 0; lives = 3; level = 1; baseSpeed = 300;
+    startLevel(false);
+    syncHud();
+  }
+
+  function launch(){
+    if (state !== 'ready') return;
+    state = 'play';
+    hideStart();
+    const ang = (Math.random() * 0.5 - 0.25) * Math.PI;
+    ball.vx = Math.sin(ang) * baseSpeed;
+    ball.vy = -Math.cos(ang) * baseSpeed;
+  }
+
+  function step(dt){
+    if (state !== 'play') return;
+
+    if (keys.left)  paddle.x -= 420 * dt;
+    if (keys.right) paddle.x += 420 * dt;
+    paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+
+    const speed = Math.hypot(ball.vx, ball.vy);
+    const sub = Math.max(1, Math.ceil(speed * dt / 4));
+    const h = dt / sub;
+
+    for (let s = 0; s < sub; s++){
+      ball.x += ball.vx * h;
+      ball.y += ball.vy * h;
+
+      if (ball.x - ball.r < 0){ ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
+      if (ball.x + ball.r > W){ ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+      if (ball.y - ball.r < 0){ ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+
+      for (const b of bricks){
+        if (!b.alive) continue;
+        const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+        const ox = (b.w / 2 + ball.r) - Math.abs(ball.x - bx);
+        const oy = (b.h / 2 + ball.r) - Math.abs(ball.y - by);
+        if (ox > 0 && oy > 0){
+          if (ox < oy){ ball.vx = -ball.vx; ball.x += ball.x < bx ? -ox : ox; }
+          else        { ball.vy = -ball.vy; ball.y += ball.y < by ? -oy : oy; }
+          b.alive = false;
+          score += 10;
+          if (score > best){ best = score; localStorage.setItem(BEST_KEY, String(best)); }
+          syncHud();
+          break;
+        }
+      }
+
+      if (ball.vy > 0 &&
+          ball.y + ball.r >= paddle.y &&
+          ball.y - ball.r <= paddle.y + paddle.h &&
+          ball.x >= paddle.x - ball.r &&
+          ball.x <= paddle.x + paddle.w + ball.r){
+        ball.y = paddle.y - ball.r;
+        const rel = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+        const angle = rel * 1.05;
+        const sp = Math.min(Math.hypot(ball.vx, ball.vy) * 1.02, 720);
+        ball.vx = Math.sin(angle) * sp;
+        ball.vy = -Math.cos(angle) * sp;
+      }
+
+      if (ball.y - ball.r > H){
+        lives--;
+        syncHud();
+        if (lives <= 0){
+          state = 'over';
+          showStart('再来一局', '得分 ' + score + ' · 最高 ' + best);
+          return;
+        }
+        state = 'ready';
+        resetBall();
+        showStart('继续', '还剩 ' + lives + ' 条命');
+        return;
+      }
+    }
+
+    if (bricks.every(b => !b.alive)){
+      state = 'clear';
+      hideStart();
+      if (!hiddenUsed){
+        hiddenUsed = true;
+        showHidden();
+      } else {
+        winFlash();
+      }
+    }
+  }
+
+  function roundRect(x, y, w, h, r){
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.closePath();
+  }
+
+  function draw(){
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#f7faff');
+    bg.addColorStop(1, '#e9f1fd');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(22,44,84,.05)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 28){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 28){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    for (const b of bricks){
+      if (!b.alive) continue;
+      ctx.save();
+      ctx.shadowColor = b.color + '66';
+      ctx.shadowBlur = 10;
+      const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+      g.addColorStop(0, b.color);
+      g.addColorStop(1, b.color + '99');
+      ctx.fillStyle = g;
+      roundRect(b.x, b.y, b.w, b.h, 6);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      roundRect(b.x + 3, b.y + 3, b.w - 6, 3, 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(139,123,255,.85)';
+    ctx.shadowBlur = 16;
+    const pg = ctx.createLinearGradient(paddle.x, 0, paddle.x + paddle.w, 0);
+    pg.addColorStop(0, '#43e6c5');
+    pg.addColorStop(0.55, '#8b7bff');
+    pg.addColorStop(1, '#ff7ba8');
+    ctx.fillStyle = pg;
+    roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 6);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(26,48,88,.35)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#16202f';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (state === 'ready'){
+      ctx.fillStyle = 'rgba(22,32,47,.45)';
+      ctx.font = '13px -apple-system, "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('点击 / 空格发球', W / 2, H - 78);
+    }
+    if (state === 'play'){
+      ctx.fillStyle = 'rgba(22,32,47,.22)';
+      ctx.font = '11px -apple-system, "PingFang SC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('LV ' + level, 12, 24);
+    }
+  }
+
+  let lastT = 0, acc = 0;
+  const FIXED = 1 / 120;
+
+  function loop(t){
+    if (!lastT) lastT = t;
+    let dt = (t - lastT) / 1000;
+    lastT = t;
+    if (dt > 0.1) dt = 0.1;
+
+    if (state !== 'locked' && state !== 'over'){
+      acc += dt;
+      let guard = 0;
+      while (acc >= FIXED && guard < 240){
+        step(FIXED);
+        acc -= FIXED;
+        guard++;
+      }
+    } else { acc = 0; }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function pointerX(e){
+    const rect = canvas.getBoundingClientRect();
+    return (e.clientX - rect.left) / rect.width * W;
+  }
+  function movePaddle(x){
+    if (state === 'locked') return;
+    paddle.x = Math.max(0, Math.min(W - paddle.w, x - paddle.w / 2));
+  }
+
+  canvas.addEventListener('pointermove', function(e){ movePaddle(pointerX(e)); });
+  canvas.addEventListener('pointerdown', function(e){
+    if (state === 'locked') return;
+    movePaddle(pointerX(e));
+    if (e.pointerType === 'mouse' && state === 'ready') launch();
+  });
+  canvas.addEventListener('touchstart', function(e){
+    if (state === 'locked') return;
+    const rect = canvas.getBoundingClientRect();
+    movePaddle((e.touches[0].clientX - rect.left) / rect.width * W);
+    if (state === 'ready') launch();
+  }, { passive: true });
+  canvas.addEventListener('touchmove', function(e){
+    if (state === 'locked') return;
+    const rect = canvas.getBoundingClientRect();
+    movePaddle((e.touches[0].clientX - rect.left) / rect.width * W);
+    e.preventDefault();
+  }, { passive: false });
+
+  window.addEventListener('keydown', function(e){
+    if (state === 'locked') return;
+    if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    if (e.code === 'Space'){
+      e.preventDefault();
+      if (state === 'ready') launch();
+    }
+  });
+  window.addEventListener('keyup', function(e){
+    if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  startBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (state === 'locked') return;
+    if (state === 'over'){ newGame(); launch(); return; }
+    if (state === 'ready') launch();
+  });
+
+  let hiddenUsed = false;
+
+  const hiddenModal = document.getElementById('hiddenModal');
+  const rootPage    = document.getElementById('rootPage');
+  const termLog     = document.getElementById('termLog');
+  const startRoot   = document.getElementById('startRoot');
+
+  function showHidden(){
+    hiddenModal.classList.add('show');
+  }
+  function keepPlaying(){
+    hiddenModal.classList.remove('show');
+    rootPage.classList.remove('show');
+    newGame();
+    launch();
+  }
+
+  document.getElementById('rootGo').addEventListener('click', function(){
+    hiddenModal.classList.remove('show');
+    termLog.innerHTML = '<span class="ln-dim">等待指令…</span>';
+    startRoot.disabled = false;
+    startRoot.textContent = '开始 ROOT';
+    rootPage.classList.add('show');
+  });
+
+  document.getElementById('rootGiveUp').addEventListener('click', keepPlaying);
+  document.getElementById('backGame').addEventListener('click', keepPlaying);
+
+  function winFlash(){
+    const tip = document.createElement('div');
+    tip.className = 'win-tip';
+    tip.textContent = '胜利';
+    document.querySelector('.stage').appendChild(tip);
+    setTimeout(function(){ tip.remove(); }, 1500);
+    setTimeout(function(){ if (state === 'clear') startLevel(true); }, 1550);
+  }
+
+  const ROOT_LOGS = [
+    ['dim',  '$ ./root_kit --target device --fast'],
+    ['ok',   '[ 1/12 ] 载入 exploit 模块 ........... 完成'],
+    ['ok',   '[ 2/12 ] 探测内核版本 ............... 通过'],
+    ['warn', '[ 3/12 ] 申请临时提权 ............... 拒绝 (-13)'],
+    ['ok',   '[ 4/12 ] 切换备用链路 ............... 完成'],
+    ['ok',   '[ 5/12 ] uid=0 ................... 成功'],
+    ['err',  '[ 6/12 ] 挂载 /system 为可写 ....... 失败: 只读文件系统'],
+    ['ok',   '[ 7/12 ] 绕过只读限制 ............... 完成'],
+    ['err',  'rm: /system/app/SystemUI.apk: 权限不足'],
+    ['err',  'rm: /system/priv-app/Settings: 权限不足'],
+    ['err',  'rm: /system/framework/framework-res.apk: 权限不足'],
+    ['warn', '[ 8/12 ] 删除系统目录 /system/priv-app ... 中断'],
+    ['err',  'FATAL: 段错误 (core dumped) at 0x7f3a2c19'],
+    ['err',  'FATAL: 系统分区校验失败, 签名不匹配'],
+    ['err',  'FATAL: 电池温度异常, 强制降频'],
+    ['warn', '[ 9/12 ] 尝试回滚 ................. 失败'],
+    ['err',  'ERROR: 设备已进入只读保护模式'],
+    ['dim',  '连接已断开 (code 0xDEAD)']
+  ];
+
+  let rootTimer = null;
+
+  function brick(){
+    const warnPage = document.getElementById('warnPage');
+    const warnNum  = document.getElementById('warnNum');
+    const blackOut = document.getElementById('blackOut');
+
+    rootPage.classList.remove('show');
+    warnPage.classList.add('show');
+    let n = 3;
+    warnNum.textContent = n;
+
+    const tick = setInterval(function(){
+      n--;
+      if (n <= 0){
+        clearInterval(tick);
+        warnPage.classList.remove('show');
+        blackOut.classList.add('on');
+        state = 'locked';
+        hideStart();
+      } else {
+        warnNum.textContent = n;
+      }
+    }, 1000);
+  }
+
+  startRoot.addEventListener('click', function(){
+    if (rootTimer) return;
+    startRoot.disabled = true;
+    startRoot.textContent = '执行中…';
+    termLog.innerHTML = '';
+
+    let i = 0;
+    rootTimer = setInterval(function(){
+      if (i >= ROOT_LOGS.length){
+        clearInterval(rootTimer);
+        rootTimer = null;
+        startRoot.textContent = '执行已中断';
+        setTimeout(brick, 700);
+        return;
+      }
+      const line = ROOT_LOGS[i++];
+      const el = document.createElement('div');
+      el.className = 'ln-' + line[0];
+      el.textContent = line[1];
+      termLog.appendChild(el);
+      termLog.scrollTop = termLog.scrollHeight;
+    }, 240);
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', function(){
+    if (state === 'locked') return;
+    newGame();
+  });
+
+  buildBricks();
+  syncHud();
+  requestAnimationFrame(loop);
+
+  return {
+    unlock: function(){ newGame(); },
+    lock:  function(){ state = 'locked'; hideStart(); }
+  };
+})();
+</script>
+</body>
+</html>
